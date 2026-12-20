@@ -28,6 +28,8 @@ import core
 
 REGION = os.environ.get("AWS_REGION", "ap-south-1")
 MODEL = os.environ.get("BEDROCK_MODEL", "apac.amazon.nova-lite-v1:0")
+HEAR_MODEL = os.environ.get("HEAR_MODEL", "mistral.voxtral-small-24b-2507")
+MAX_WAV = 44 + 12 * 16000 * 2  # 12 s of 16 kHz 16-bit mono; the phone stops at 10 s
 VOICE = {"VoiceId": "Kajal", "Engine": "neural", "LanguageCode": "hi-IN"}
 RETRYABLE = ["ringing", "no_answer", "later", "refused", "confused"]
 MAX_ATTEMPTS = 2
@@ -209,6 +211,25 @@ def understand(text):
     ms = int((time.time() - t0) * 1000)
     metric("ModelLatency", ms, unit="Milliseconds")
     return out, ms
+
+
+def hear(wav):
+    """Speech-to-text with an audio model on Bedrock (Mistral Voxtral) for when Transcribe streaming is not
+    available, e.g. AWS Free plan accounts. Returns (transcript or None, latency ms)."""
+    t0 = time.time()
+    text = None
+    try:
+        body = {"messages": [{"role": "user", "content": [
+            {"type": "input_audio", "input_audio": {"data": base64.b64encode(wav).decode(), "format": "wav"}},
+            {"type": "text", "text": core.HEAR_PROMPT}]}], "max_tokens": 200, "temperature": 0}
+        r = json.loads(aws("bedrock-runtime").invoke_model(modelId=HEAR_MODEL, body=json.dumps(body))["body"].read())
+        text = (r["choices"][0]["message"]["content"] or "").strip()
+    except Exception as e:  # no model access, throttled, bad output: the phone falls back to typing
+        print("hear failed:", repr(e))
+        metric("HearFailed")
+    ms = int((time.time() - t0) * 1000)
+    metric("HearLatency", ms, unit="Milliseconds")
+    return text, ms
 
 
 def start_escalation(hid, night):
@@ -414,6 +435,20 @@ def api(event, context=None):
         if status != "in_call":
             return resp(409, {"error": "not in a call"})
         return resp(200, {"url": transcribe_url(), "language": "hi-IN", "sample_rate": 16000})
+
+    if path == "/api/hear" and method == "POST":
+        if status != "in_call":
+            return resp(409, {"error": "not in a call"})
+        try:
+            wav = base64.b64decode(str(data.get("audio", "")), validate=True)
+        except ValueError:
+            wav = b""
+        if not (wav[:4] == b"RIFF" and wav[8:12] == b"WAVE" and len(wav) <= MAX_WAV):
+            return resp(400, {"error": "audio must be base64 WAV, 16 kHz mono, at most 12 s"})
+        text, ms = hear(wav)
+        if text is None:
+            return resp(502, {"error": "could not transcribe"})
+        return resp(200, {"text": text[:500], "latency_ms": ms})
 
     if path == "/api/reply" and method == "POST":
         if status != "in_call":
