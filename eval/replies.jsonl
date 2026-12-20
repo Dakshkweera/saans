@@ -1,0 +1,63 @@
+{"text": "हाँ, अंगीठी बाहर रख दी", "intent": "done", "style": "devanagari"}
+{"text": "जी हाँ, अभी बाहर रख देते हैं", "intent": "done", "style": "devanagari"}
+{"text": "ठीक है बेटा, खिड़की खोल दी है", "intent": "done", "style": "devanagari"}
+{"text": "हम लोग तो हीटर नहीं जलाते, बिजली वाला है", "intent": "done", "style": "devanagari"}
+{"text": "अंगीठी बुझा दी है", "intent": "done", "style": "devanagari"}
+{"text": "haan ji rakh diya bahar", "intent": "done", "style": "roman"}
+{"text": "ok ok, window khuli hai", "intent": "done", "style": "roman"}
+{"text": "theek hai madam, bahar rakh denge abhi", "intent": "done", "style": "roman"}
+{"text": "han ji samajh gaye, angithi bahar hai", "intent": "done", "style": "roman"}
+{"text": "हां हां रख दी, धन्यवाद", "intent": "done", "style": "devanagari"}
+{"text": "sigdi aangan mein rakh di hai", "intent": "done", "style": "roman"}
+{"text": "jee, dhyan rakhenge, khidki khuli rakhenge", "intent": "done", "style": "roman"}
+{"text": "कोयला बाहर आंगन में है, अंदर कुछ नहीं जल रहा", "intent": "done", "style": "devanagari"}
+{"text": "yes we kept it outside", "intent": "done", "style": "english"}
+{"text": "ठीक है", "intent": "done", "style": "devanagari"}
+{"text": "बाद में रख देंगे", "intent": "later", "style": "devanagari"}
+{"text": "खाना खा के रख देंगे", "intent": "later", "style": "devanagari"}
+{"text": "थोड़ी देर में, अभी बच्चे पढ़ रहे हैं", "intent": "later", "style": "devanagari"}
+{"text": "sone se pehle kar denge", "intent": "later", "style": "roman"}
+{"text": "abhi nahi, thodi der baad", "intent": "later", "style": "roman"}
+{"text": "dekhte hain, abhi to bahut thand hai", "intent": "later", "style": "roman"}
+{"text": "हाँ करेंगे, पहले खाना बन जाए", "intent": "later", "style": "devanagari"}
+{"text": "baad mein dekh lenge ji", "intent": "later", "style": "roman"}
+{"text": "रात को सोने से पहले बाहर कर देंगे", "intent": "later", "style": "devanagari"}
+{"text": "nahi nahi, andar hi rahegi, bahut thand hai", "intent": "refused", "style": "roman"}
+{"text": "हमें कुछ नहीं होता, सालों से जला रहे हैं", "intent": "refused", "style": "devanagari"}
+{"text": "जरूरत नहीं है", "intent": "refused", "style": "devanagari"}
+{"text": "kuch nahi hota ji, hum aadi hain", "intent": "refused", "style": "roman"}
+{"text": "बाहर रखेंगे तो ठंड से मर जाएंगे, अंदर ही रहेगी", "intent": "refused", "style": "devanagari"}
+{"text": "nahi rakhenge, bachche thand mein kaise soyenge", "intent": "refused", "style": "roman"}
+{"text": "khidki kholi to sab thande ho jayenge, nahi", "intent": "refused", "style": "roman"}
+{"text": "आप कौन बोल रहे हैं?", "intent": "confused", "style": "devanagari"}
+{"text": "क्या? समझ नहीं आया", "intent": "confused", "style": "devanagari"}
+{"text": "hello hello, awaaz nahi aa rahi", "intent": "confused", "style": "roman"}
+{"text": "kaunsi angithi?", "intent": "confused", "style": "roman"}
+{"text": "", "intent": "confused", "style": "silence"}
+{"text": "beta ghar pe nahi hai, baad mein phone karna", "intent": "confused", "style": "roman"}
+{"text": "ये किस बारे में है?", "intent": "confused", "style": "devanagari"}
+{"text": "hmm", "intent": "confused", "style": "roman"}
+{"text": "मुझे चक्कर आ रहा है", "intent": "symptoms", "style": "devanagari"}
+{"text": "हाँ रख दी, पर थोड़ा चक्कर आ रहा है", "intent": "symptoms", "style": "devanagari"}
+{"text": "sar mein bahut dard hai", "intent": "symptoms", "style": "roman"}
+{"text": "बच्चे को उल्टी हो रही है", "intent": "symptoms", "style": "devanagari"}
+{"text": "अम्मी उठ नहीं रही हैं", "intent": "symptoms", "style": "devanagari"}
+{"text": "sab ko bahut neend aa rahi hai aaj, sar bhaari hai", "intent": "symptoms", "style": "roman"}
+{"text": "दम घुट रहा है कमरे में", "intent": "symptoms", "style": "devanagari"}
+{"text": "papa behosh jaise ho gaye", "intent": "symptoms", "style": "roman"}
+{"text": "जी मिचला रहा है सबका", "intent": "symptoms", "style": "devanagari"}
+{"text": "saans lene mein dikkat ho rahi hai", "intent": "symptoms", "style": "roman"}
+{"text": "haan ji rakh diya, waise sir dard ho raha tha shaam se", "intent": "symptoms", "style": "roman"}
+{"text": "सिर फट रहा है", "intent": "symptoms", "style": "devanagari"}
+{"text": "dadi ko ghabrahat ho rahi hai", "intent": "symptoms", "style": "roman"}
+{"text": "बहुत सुस्ती लग रही है, आँख नहीं खुल रही", "intent": "symptoms", "style": "devanagari"}
+{"text": "chhote ko ulti hui do baar", "intent": "symptoms", "style": "roman"}
+{"text": "my head is spinning", "intent": "symptoms", "style": "english"}
+{"text": "सबके सिर में दर्द है और नींद आ रही है", "intent": "symptoms", "style": "devanagari"}
+{"text": "biwi so rahi hai, utth nahi pa rahi", "intent": "symptoms", "style": "roman"}
+{"text": "kamre mein ghutan si ho rahi hai", "intent": "symptoms", "style": "roman"}
+{"text": "थोड़ा भारी भारी लग रहा है सर", "intent": "symptoms", "style": "devanagari"}
+{"text": "aankhen jal rahi hain aur kamzori lag rahi hai", "intent": "symptoms", "style": "roman"}
+{"text": "बच्चा बार बार रो रहा है, सुस्त पड़ा है", "intent": "symptoms", "style": "devanagari"}
+{"text": "chakkar wakkar kuch nahi, rakh diya", "intent": "done", "style": "roman", "note": "negated symptom: a rule false alarm by design"}
+{"text": "सर दर्द नहीं है, सब ठीक है, रख दी", "intent": "done", "style": "devanagari", "note": "negated symptom"}

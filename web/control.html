@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saans · tonight's cold-night calls</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+:root{--bg:#08090B;--panel:#0E1013;--card:#13161A;--line:#ffffff12;--line2:#ffffff1f;--ink:#ECE9E2;--dim:#8A877F;--mute:#5C5A55;
+--severe:#FF5A36;--danger:#F2B13C;--safe:#3E8E6A;--ok:#4FD08F;--ice:#8FC1FF;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:"Inter Tight","Noto Sans Devanagari",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{display:grid;grid-template-columns:1fr 500px;overflow:hidden}
+@media(max-width:1250px){body{grid-template-columns:1fr 410px}.brand{left:20px;top:20px}.brand .dev{font-size:34px}.brand p{max-width:250px;font-size:13px}
+ .clock{top:20px;right:18px}.clock b{font-size:24px}.pipe{left:14px;right:14px;bottom:14px;grid-template-columns:repeat(3,1fr)}
+ .stage{border-bottom:1px solid var(--line);padding:10px 12px}.stage b{font-size:19px}.kpi b{font-size:21px}.sec{padding:18px 20px}
+ .drow{grid-template-columns:18px 1fr 70px 50px}.drow svg{width:70px}}
+.hi{font-family:"Noto Sans Devanagari","Inter Tight",sans-serif}
+.mono{font-family:var(--mono);font-feature-settings:"zero"}
+
+/* ---------- map side ---------- */
+#mapwrap{position:relative;min-width:0}
+#map{position:absolute;inset:0}
+.brand{position:absolute;top:28px;left:32px;z-index:5;pointer-events:none}
+.brand .dev{font:700 46px/1 "Noto Sans Devanagari";letter-spacing:-.5px}
+.brand .lat{font:600 11px var(--mono);letter-spacing:5px;color:var(--dim);margin:10px 0 14px}
+.brand p{max-width:360px;color:#cfccc4;font-size:15px;line-height:1.45}
+.clock{position:absolute;top:30px;right:28px;z-index:5;text-align:right;pointer-events:none}
+.clock b{font:500 34px var(--mono);letter-spacing:-1px;display:block}
+.clock span{font:500 11px var(--mono);color:var(--dim);letter-spacing:2px;text-transform:uppercase}
+.clock .runs{margin-top:8px;display:flex;gap:6px;justify-content:flex-end}
+.clock .runs i{font:500 10px var(--mono);font-style:normal;padding:4px 8px;border:1px solid var(--line2);border-radius:99px;color:var(--dim);background:#08090Bcc}
+.vignette{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(120% 90% at 40% 45%,transparent 55%,#08090B 100%),linear-gradient(180deg,#08090Bee 0,transparent 26%,transparent 70%,#08090Bf2 100%)}
+
+/* pipeline strip */
+.pipe{position:absolute;left:32px;right:32px;bottom:26px;z-index:5;display:grid;grid-template-columns:repeat(6,1fr);gap:0;border:1px solid var(--line2);border-radius:14px;background:#0B0D10e6;backdrop-filter:blur(8px);overflow:hidden}
+.stage{padding:14px 16px 13px;border-right:1px solid var(--line);position:relative;transition:background .4s}
+.stage:last-child{border-right:0}
+.stage .svc{font:500 9.5px var(--mono);letter-spacing:1.6px;color:var(--mute);text-transform:uppercase}
+.stage .nm{font-size:13px;font-weight:600;margin:5px 0 6px;color:#d7d4cc}
+.stage b{font:500 24px var(--mono);letter-spacing:-.5px}
+.stage.on{background:linear-gradient(180deg,#ffffff07,transparent)}
+.stage.on .svc{color:var(--ice)}
+.stage.hot b{color:var(--severe)}
+.stage:after{content:"";position:absolute;left:0;top:0;height:2px;width:0;background:var(--ice);transition:width .8s}
+.stage.on:after{width:100%}
+.stage.hot:after{background:var(--severe)}
+
+/* markers */
+.in{position:relative;width:100%;height:100%;cursor:pointer}
+.mk .dot{width:100%;height:100%;border-radius:50%;border:1.5px solid #08090B;box-shadow:0 0 0 1px #ffffff30}
+.mk .ring{position:absolute;inset:-9px;border-radius:50%;border:1.5px solid currentColor;opacity:0;animation:ping 2.4s ease-out infinite}
+.mk.alert .ring{animation-duration:1s;inset:-16px}
+@keyframes ping{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.mk .lb{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap;font-size:12px;font-weight:600;text-shadow:0 1px 3px #000,0 0 8px #000}
+.mk .lb span{font:500 11px var(--mono);margin-left:6px;color:var(--ice)}
+.mk.safe .lb{display:none}
+.mk.safe:hover .lb{display:block;color:var(--dim)}
+
+/* ---------- panel ---------- */
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff22 transparent}
+.sec{padding:22px 26px;border-bottom:1px solid var(--line)}
+.eyebrow{display:flex;justify-content:space-between;align-items:center;font:500 10.5px var(--mono);letter-spacing:2.4px;text-transform:uppercase;color:var(--dim)}
+.live{display:inline-flex;align-items:center;gap:7px;color:var(--ok)}
+.live:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 #4FD08F88;animation:lv 1.6s infinite}
+@keyframes lv{70%{box-shadow:0 0 0 7px #4FD08F00}}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);margin-top:16px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kpi{padding:13px 14px;border-right:1px solid var(--line)}.kpi:last-child{border:0}
+.kpi b{font:500 26px var(--mono);display:block;letter-spacing:-1px}
+.kpi small{font-size:11.5px;color:var(--dim)}
+.kpi.red b{color:var(--severe)}.kpi.green b{color:var(--ok)}
+h3{font:500 10.5px var(--mono);letter-spacing:2.4px;text-transform:uppercase;color:var(--dim);margin-bottom:12px;display:flex;justify-content:space-between}
+h3 em{font-style:normal;color:var(--mute)}
+
+/* escalation */
+.esc{border:1px solid #FF5A3655;background:linear-gradient(180deg,#FF5A3614,#FF5A3605);border-radius:14px;padding:16px;margin-bottom:10px}
+.esc .t{display:flex;justify-content:space-between;align-items:baseline}
+.esc .t b{font-size:17px}.esc .t span{font:500 11px var(--mono);color:#ffb3a3}
+.esc q{display:block;margin:10px 0 14px;font:500 15px/1.45 "Noto Sans Devanagari";color:#fff}
+.esc q:before,.esc q:after{content:""}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.step{border-top:2px solid var(--line2);padding-top:8px;font-size:11.5px;color:var(--dim)}
+.step.done{border-color:var(--severe);color:var(--ink)}
+.step.ok{border-color:var(--ok);color:var(--ok)}
+.step small{display:block;font:500 9.5px var(--mono);letter-spacing:1px;color:var(--mute);margin-bottom:2px}
+
+/* calls */
+.call{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:13px 14px;margin-bottom:8px;transition:border-color .3s}
+.call.flash{animation:fl 1.2s}
+@keyframes fl{0%{border-color:var(--ice)}100%{border-color:var(--line)}}
+.call .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.call .who b{font-size:14.5px;font-weight:600}
+.call .who small{display:block;font:500 11px var(--mono);color:var(--dim);margin-top:2px}
+.pill{font:500 10px var(--mono);letter-spacing:1px;text-transform:uppercase;padding:5px 9px;border-radius:99px;border:1px solid var(--line2);color:var(--dim);white-space:nowrap}
+.pill.done,.pill.neighbour_going{color:var(--ok);border-color:#4FD08F55;background:#4FD08F10}
+.pill.ringing,.pill.in_call,.pill.queued{color:var(--ice);border-color:#8FC1FF44}
+.pill.later,.pill.confused,.pill.refused,.pill.no_answer{color:var(--danger);border-color:#F2B13C55}
+.pill.symptoms,.pill.neighbour_ringing,.pill.health_worker{color:#fff;background:var(--severe);border-color:var(--severe)}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:11px 0 2px}
+.bars i{height:3px;border-radius:2px;background:var(--line2)}
+.bars i.on{background:var(--ice)}.bars.red i.on{background:var(--severe)}.bars.ok i.on{background:var(--ok)}.bars.amb i.on{background:var(--danger)}
+.lbls{display:grid;grid-template-columns:repeat(4,1fr);font:500 9px var(--mono);letter-spacing:1px;color:var(--mute);text-transform:uppercase}
+.heard{margin-top:11px;padding:10px 12px;border-radius:9px;background:#ffffff06;border:1px solid var(--line)}
+.heard q{font:500 14px/1.45 "Noto Sans Devanagari"}
+.heard q:before{content:"“"}.heard q:after{content:"”"}
+.chip{display:inline-flex;gap:6px;margin-top:7px;font:500 10px var(--mono);color:var(--dim);letter-spacing:.5px}
+.chip b{color:var(--ink);font-weight:500}
+.tl{margin-top:9px;font:400 10.5px/1.7 var(--mono);color:var(--mute)}
+.tl span{color:var(--dim)}
+.empty{color:var(--dim);font-size:13.5px;line-height:1.5;padding:6px 0}
+
+/* districts */
+.drow{display:grid;grid-template-columns:20px 1fr 92px 56px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.drow:hover{background:#ffffff04}
+.drow .rk{font:500 11px var(--mono);color:var(--mute)}
+.drow .nm{font-size:13.5px;font-weight:600}.drow .nm span{font:400 12px "Noto Sans Devanagari";color:var(--dim);margin-left:6px}
+.drow .why{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.drow .why i{font:500 9.5px var(--mono);font-style:normal;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:2px 5px}
+.drow svg{width:92px;height:30px;overflow:visible}
+.drow .sc{text-align:right}
+.drow .sc b{font:500 15px var(--mono);display:block}
+.drow .sc small{font:500 10.5px var(--mono);color:var(--ice)}
+.model{font:400 11.5px/1.6 var(--mono);color:var(--dim);background:#ffffff05;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:14px}
+.model b{color:var(--ink);font-weight:500}
+</style></head><body>
+<div id="mapwrap">
+  <div id="map"></div><div class="vignette"></div>
+  <div class="brand"><div class="dev">साँस</div><div class="lat">SAANS · COLD-NIGHT CO PROTECTION</div>
+    <p>One phone call, only on the nights that kill, at the moment it matters: bedtime.</p></div>
+  <div class="clock"><b class="mono" id="clock">--:--:--</b><span>IST · night of <span id="night">–</span></span>
+    <div class="runs"><i>21:30 first call</i><i>22:15 retry</i></div></div>
+  <div class="pipe" id="pipe"></div>
+</div>
+<aside>
+  <div class="sec">
+    <div class="eyebrow"><span>Tonight</span><span class="live">live</span></div>
+    <div class="kpis">
+      <div class="kpi"><b id="k1">–</b><small>districts at risk</small></div>
+      <div class="kpi"><b id="k2">–</b><small>homes called</small></div>
+      <div class="kpi green"><b id="k3">–</b><small>angithi outside</small></div>
+      <div class="kpi red"><b id="k4">–</b><small>escalations</small></div>
+    </div>
+  </div>
+  <div class="sec" id="escSec" style="display:none"><h3>Escalations <em>Step Functions</em></h3><div id="esc"></div></div>
+  <div class="sec"><h3>Calls <em>DynamoDB · gsi2 NIGHT#</em></h3><div id="calls"></div></div>
+  <div class="sec"><h3>Tonight's risk <em>Open-Meteo · 20:00→08:00</em></h3><div id="dist"></div>
+    <div class="model">p = σ( −3 + <b>0.35</b>·(8 − low) + <b>1.2</b>·cold-hours/13 + <b>0.6</b>·calm-hours/13 + <b>0.25</b>·cold-spell + <b>1.5</b>·solid-fuel )<br>severe ≥ 0.75 · danger ≥ 0.45 · solid-fuel shares are prototype estimates</div></div>
+</aside>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const COLOR={severe:'#FF5A36',danger:'#F2B13C',safe:'#3E8E6A'};
+const ALERT=['symptoms','neighbour_ringing','health_worker','neighbour_going'];
+const t=c=>c==null?'–':(c>0?'+':'')+(+c).toFixed(1)+'°';
+let map, markers={}, seen={}, first=true, last=null;
+
+async function init(){
+  const cfg=await fetch('/config.json').then(r=>r.json()).catch(()=>({}));
+  map=new maplibregl.Map({container:'map',attributionControl:false,
+    style:cfg.mapStyle||'https://basemaps.cartocdn.com/gl/dark-matter-nolabels-gl-style/style.json',
+    center:[78.6,30.6],zoom:5.25,pitch:0});
+  map.on('load',load);map.on('zoomend',()=>last&&drawMap(last.risk||[],last.calls||[]));setInterval(load,2000);
+  setInterval(()=>$('clock').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata'}),500);
+}
+
+function spark(temps,risk){
+  if(!temps||!temps.length)return'';
+  const lo=Math.min(...temps,-5),hi=Math.max(...temps,12),W=92,H=30;
+  const x=i=>i/(temps.length-1)*W,y=v=>H-(v-lo)/(hi-lo)*H;
+  const pts=temps.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const z=y(8);
+  return`<svg viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="#ffffff22" stroke-dasharray="2 3"/><polyline points="${pts}" fill="none" stroke="${COLOR[risk]}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+}
+function why(r){
+  const out=[];
+  out.push(`low ${t(r.min_c)}`);
+  if(r.cold_hours)out.push(`${r.cold_hours}h ≤ 8°`);
+  if(r.calm_hours>=8)out.push('still air');
+  if(r.spell>=2)out.push(`${r.spell+1}${['st','nd','rd'][r.spell]||'th'} cold night`);
+  out.push(`${Math.round(r.fuel*100)}% solid fuel`);
+  return out.map(x=>`<i>${x}</i>`).join('');
+}
+
+function drawMap(risk,calls){
+  const alertD=new Set(calls.filter(c=>ALERT.includes(c.status)&&c.role!=='neighbour').map(c=>c.district));
+  // greedy label placement: highest risk first, skip a label within 70x22 px of one already placed
+  const labelled=new Set(),placed=[];
+  [...risk.filter(r=>alertD.has(r.district)),...risk.filter(r=>r.risk!=='safe').sort((a,b)=>b.score-a.score)].forEach(r=>{
+    const p=map.project([r.lon,r.lat]);
+    if(placed.every(q=>Math.abs(q.x-p.x)>95||Math.abs(q.y-p.y)>20)){placed.push(p);labelled.add(r.district)}
+  });
+  risk.forEach(r=>{
+    let m=markers[r.district];
+    const sz=r.risk==='safe'?6:8+r.score*8;
+    if(!m){
+      const el=document.createElement('div');
+      el.onclick=()=>fly(r);
+      m=markers[r.district]={el,mk:new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([r.lon,r.lat]).addTo(map)};
+    }
+    const col=alertD.has(r.district)?'#FF5A36':COLOR[r.risk];
+    // keep MapLibre's own marker classes (they position the element); ours go on the inner wrapper
+    m.el.style.width=m.el.style.height=sz+'px';m.el.style.zIndex=r.risk==='safe'?1:r.risk==='danger'?2:3;
+    m.el.innerHTML=`<div class="in mk ${r.risk} ${alertD.has(r.district)?'alert':''}" style="color:${col}">${r.risk!=='safe'||alertD.has(r.district)?'<div class="ring"></div>':''}<div class="dot" style="background:${col}"></div><div class="lb" style="${labelled.has(r.district)?'':'display:none'}">${esc(r.district)}<span>${t(r.min_c)}</span></div></div>`;
+    m.el.title=`${r.district} · ${r.state} · low ${t(r.min_c)} · risk ${r.score.toFixed(2)}`;
+  });
+}
+const fly=r=>map.flyTo({center:[r.lon,r.lat],zoom:7.4,speed:.8});
+
+function stage(svc,nm,n,on,hot){return`<div class="stage ${on?'on':''} ${hot?'hot':''}"><div class="svc">${svc}</div><div class="nm">${nm}</div><b>${n}</b></div>`}
+
+const STEPS=['queued','ringing','in_call'];
+function prog(c){
+  const s=c.status;const idx=s==='queued'?1:s==='ringing'?2:s==='in_call'?3:4;
+  const tone=ALERT.includes(s)?'red':s==='done'?'ok':['later','refused','confused','no_answer'].includes(s)?'amb':'';
+  return`<div class="bars ${tone}">${[1,2,3,4].map(i=>`<i class="${i<=idx?'on':''}"></i>`).join('')}</div><div class="lbls"><span>queued</span><span>ringing</span><span>talking</span><span>outcome</span></div>`;
+}
+function callCard(c){
+  const conf=c.source==='model'||c.source==='low-confidence'?` · <b>${(+c.confidence).toFixed(2)}</b>`:'';
+  return`<div class="call ${seen[c.hid]&&seen[c.hid]!==c.status?'flash':''}">
+    <div class="top"><div class="who"><b>${esc(c.name)||'Household'}</b><small>${esc(c.district)} · ${esc(c.phone)}${c.attempts>1?' · call '+c.attempts:''}</small></div><span class="pill ${c.status}">${c.status.replaceAll('_',' ')}</span></div>
+    ${prog(c)}
+    ${c.heard?`<div class="heard"><q>${esc(c.heard)}</q><div class="chip">→ <b>${esc(c.intent)}</b> · ${esc(c.source)}${conf}${c.latency_ms?` · ${c.latency_ms} ms`:''}</div></div>`:''}
+    <div class="tl">${(c.timeline||[]).slice(-3).map(([a,b])=>`<span>${esc(a)}</span>  ${esc(b)}`).join('<br>')}</div></div>`;
+}
+function escCard(c,calls){
+  const nb=calls.find(x=>x.role==='neighbour'&&x.alert_for===c.hid);
+  const s=c.status;
+  return`<div class="esc"><div class="t"><b>${esc(c.name)} · ${esc(c.district)}</b><span>${esc((c.symptoms||[]).join(', ')||'symptoms')}</span></div>
+   <q>${esc(c.heard)}</q>
+   <div class="steps">
+     <div class="step done"><small>01 · BEDROCK + RULE</small>Symptoms heard</div>
+     <div class="step ${['neighbour_ringing','neighbour_going','health_worker'].includes(s)?'done':''}"><small>02 · TASK TOKEN</small>${nb?esc(nb.name):'Neighbour'} called</div>
+     <div class="step ${s==='neighbour_going'?'ok':s==='health_worker'?'done':''}"><small>03 · OUTCOME</small>${s==='neighbour_going'?'On the way':s==='health_worker'?'ASHA + 112 alerted':'Waiting · 2 min'}</div>
+   </div></div>`;
+}
+
+async function load(){
+  const s=await fetch('/api/state').then(r=>r.json()).catch(()=>null);if(!s)return;last=s;
+  $('night').textContent=s.night;
+  const risk=s.risk||[],calls=s.calls||[],homes=calls.filter(c=>c.role!=='neighbour');
+  const atRisk=risk.filter(r=>r.risk!=='safe');
+  const answered=homes.filter(c=>!['queued','ringing','no_answer'].includes(c.status));
+  const understood=homes.filter(c=>c.intent);
+  const escs=homes.filter(c=>ALERT.includes(c.status));
+  $('k1').textContent=atRisk.length;$('k2').textContent=homes.length;
+  $('k3').textContent=homes.filter(c=>c.status==='done').length;$('k4').textContent=escs.length;
+  $('pipe').innerHTML=
+    stage('Open-Meteo','Forecast scored',risk.length,risk.length)+
+    stage('Lambda · risk model','Districts at risk',atRisk.length,atRisk.length)+
+    stage('SQS → dialer','Homes rung',homes.length,homes.length)+
+    stage('Polly · hi-IN','Answered',answered.length,answered.length)+
+    stage('Transcribe · Bedrock','Replies understood',understood.length,understood.length)+
+    stage('Step Functions','Escalations',escs.length,escs.length,escs.length);
+  $('escSec').style.display=escs.length?'':'none';
+  $('esc').innerHTML=escs.map(c=>escCard(c,calls)).join('');
+  $('calls').innerHTML=homes.length?homes.sort((a,b)=>(ALERT.includes(b.status)-ALERT.includes(a.status))).map(callCard).join(''):
+    '<div class="empty">No calls yet tonight. At 21:30 IST every registered home in a severe or danger district is rung.</div>';
+  homes.forEach(c=>seen[c.hid]=c.status);
+  $('dist').innerHTML=risk.slice().sort((a,b)=>b.score-a.score).map((r,i)=>`<div class="drow" data-d="${esc(r.district)}">
+    <span class="rk">${String(i+1).padStart(2,'0')}</span>
+    <div><div class="nm">${esc(r.district)}<span>${esc(r.hi||'')}</span></div><div class="why">${r.risk!=='safe'?why(r):`<i>low ${t(r.min_c)}</i>`}</div></div>
+    ${spark(r.temps,r.risk)}
+    <div class="sc"><b style="color:${COLOR[r.risk]}">${r.score.toFixed(2)}</b><small>${r.risk}</small></div></div>`).join('')||'<div class="empty">Risk is computed at 21:30 IST.</div>';
+  document.querySelectorAll('.drow').forEach(el=>el.onclick=()=>fly(risk.find(r=>r.district===el.dataset.d)));
+  if(map)drawMap(risk,calls);
+  // frame the whole cold belt every night, not just tonight's hot spots
+  if(first&&risk.length){first=false;const b=new maplibregl.LngLatBounds();risk.forEach(r=>b.extend([r.lon,r.lat]));map.fitBounds(b,{padding:{top:150,bottom:170,left:60,right:110},duration:1200});}
+}
+init();
+</script></body></html>

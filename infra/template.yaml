@@ -1,0 +1,420 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Saans - weather-triggered bedtime safety calls against carbon-monoxide deaths from indoor heating.
+  CloudFront + S3 (site, cached audio), Lambda (api, planner, dialer, escalation), SQS + DLQ, DynamoDB
+  single table, Step Functions escalation, EventBridge Scheduler (IST), Polly, Transcribe, Bedrock,
+  Amazon Location (India political view), CloudWatch alarms, X-Ray.
+
+Parameters:
+  CodeBucket: {Type: String, Description: Bucket holding the Lambda zip}
+  CodeKey: {Type: String, Description: Key of the Lambda zip}
+  AdminToken: {Type: String, NoEcho: true, MinLength: 16}
+  BedrockModel: {Type: String, Default: apac.amazon.nova-lite-v1:0}
+  AlertEmail: {Type: String, Default: "", Description: Optional email for escalation and DLQ alarms}
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+
+Resources:
+  # ------------------------------------------------------------------ data
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: saans
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk, AttributeType: S}
+        - {AttributeName: sk, AttributeType: S}
+        - {AttributeName: gsi1pk, AttributeType: S}
+        - {AttributeName: gsi1sk, AttributeType: S}
+        - {AttributeName: gsi2pk, AttributeType: S}
+        - {AttributeName: gsi2sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      GlobalSecondaryIndexes:
+        - IndexName: gsi1   # households by district: who to call when a district turns severe
+          KeySchema: [{AttributeName: gsi1pk, KeyType: HASH}, {AttributeName: gsi1sk, KeyType: RANGE}]
+          Projection: {ProjectionType: ALL}
+        - IndexName: gsi2   # calls by night: the live dashboard and the retry pass
+          KeySchema: [{AttributeName: gsi2pk, KeyType: HASH}, {AttributeName: gsi2sk, KeyType: RANGE}]
+          Projection: {ProjectionType: ALL}
+      TimeToLiveSpecification: {AttributeName: ttl, Enabled: true}
+      PointInTimeRecoverySpecification: {PointInTimeRecoveryEnabled: true}
+      SSESpecification: {SSEEnabled: true}
+
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration: [{ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}}]
+      LifecycleConfiguration:
+        Rules: [{Id: expire-audio, Status: Enabled, Prefix: audio/, ExpirationInDays: 30}]
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub "${SiteBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+
+  # ------------------------------------------------------------------ calling pipeline
+  DialDLQ:
+    Type: AWS::SQS::Queue
+    Properties: {MessageRetentionPeriod: 1209600, SqsManagedSseEnabled: true}
+
+  DialQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 120
+      SqsManagedSseEnabled: true
+      RedrivePolicy: {deadLetterTargetArn: !GetAtt DialDLQ.Arn, maxReceiveCount: 3}
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement: [{Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: sts:AssumeRole}]
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - arn:aws:iam::aws:policy/AWSXRayDaemonWriteAccess
+      Policies:
+        - PolicyName: saans
+          PolicyDocument:
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:Query]
+                Resource: [!GetAtt Table.Arn, !Sub "${Table.Arn}/index/*"]
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub "${SiteBucket.Arn}/audio/*"
+              - Effect: Allow
+                Action: [sqs:SendMessage, sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes]
+                Resource: !GetAtt DialQueue.Arn
+              - Effect: Allow
+                Action: polly:SynthesizeSpeech
+                Resource: "*"
+              - Effect: Allow
+                Action: transcribe:StartStreamTranscriptionWebSocket
+                Resource: "*"
+              - Effect: Allow   # cross-region inference profile: the serving region varies
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub "arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*"
+                  - "arn:aws:bedrock:*::foundation-model/*"
+              - Effect: Allow
+                Action: states:StartExecution
+                Resource: !Sub "arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:saans-escalation"
+              - Effect: Allow   # task tokens are not resource-scoped
+                Action: states:SendTaskSuccess
+                Resource: "*"
+
+  ApiFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: saans-api
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: handler.api
+      Code: {S3Bucket: !Ref CodeBucket, S3Key: !Ref CodeKey}
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 512
+      Timeout: 30
+      TracingConfig: {Mode: Active}
+      Environment:
+        Variables:
+          TABLE: !Ref Table
+          BUCKET: !Ref SiteBucket
+          QUEUE_URL: !Ref DialQueue
+          ADMIN_TOKEN: !Ref AdminToken
+          BEDROCK_MODEL: !Ref BedrockModel
+          ESCALATION_ARN: !Sub "arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:saans-escalation"
+
+  ApiUrl:
+    Type: AWS::Lambda::Url
+    Properties: {TargetFunctionArn: !GetAtt ApiFunction.Arn, AuthType: NONE}
+
+  ApiUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApiFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  ApiUrlInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApiFunction
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+  PlannerFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: saans-planner
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: handler.plan
+      Code: {S3Bucket: !Ref CodeBucket, S3Key: !Ref CodeKey}
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 256
+      Timeout: 300
+      TracingConfig: {Mode: Active}
+      Environment:
+        Variables: {TABLE: !Ref Table, QUEUE_URL: !Ref DialQueue}
+
+  DialerFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: saans-dialer
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: handler.dial
+      Code: {S3Bucket: !Ref CodeBucket, S3Key: !Ref CodeKey}
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 256
+      Timeout: 60
+      TracingConfig: {Mode: Active}
+      Environment:
+        Variables: {TABLE: !Ref Table, VOICE_PROVIDER: browser}
+
+  DialerMapping:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt DialQueue.Arn
+      FunctionName: !Ref DialerFunction
+      BatchSize: 10
+      MaximumBatchingWindowInSeconds: 1
+      FunctionResponseTypes: [ReportBatchItemFailures]
+      ScalingConfig: {MaximumConcurrency: 5}   # caps concurrent dials to what the voice gateway allows
+
+  EscalationFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: saans-escalation
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: handler.escalation
+      Code: {S3Bucket: !Ref CodeBucket, S3Key: !Ref CodeKey}
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 256
+      Timeout: 30
+      TracingConfig: {Mode: Active}
+      Environment:
+        Variables: {TABLE: !Ref Table}
+
+  # ------------------------------------------------------------------ escalation workflow
+  StateMachineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement: [{Effect: Allow, Principal: {Service: states.amazonaws.com}, Action: sts:AssumeRole}]
+      Policies:
+        - PolicyName: invoke
+          PolicyDocument:
+            Statement:
+              - {Effect: Allow, Action: lambda:InvokeFunction, Resource: !GetAtt EscalationFunction.Arn}
+              - Effect: Allow
+                Action: [xray:PutTraceSegments, xray:PutTelemetryRecords, xray:GetSamplingRules, xray:GetSamplingTargets]
+                Resource: "*"
+
+  EscalationStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: saans-escalation
+      RoleArn: !GetAtt StateMachineRole.Arn
+      TracingConfiguration: {Enabled: true}
+      DefinitionSubstitutions: {Fn: !GetAtt EscalationFunction.Arn}
+      Definition:
+        Comment: Possible CO symptoms heard on a bedtime call
+        StartAt: CallNeighbour
+        States:
+          CallNeighbour:
+            Type: Task
+            Comment: Ring the registered neighbour and wait for "I'm going" (task token), at most 2 minutes
+            Resource: arn:aws:states:::lambda:invoke.waitForTaskToken
+            Parameters:
+              FunctionName: ${Fn}
+              Payload: {task: notify, hh.$: $.hh, night.$: $.night, token.$: $$.Task.Token}
+            TimeoutSeconds: 120
+            ResultPath: $.ack
+            Retry:
+              - {ErrorEquals: [Lambda.ServiceException, Lambda.TooManyRequestsException], MaxAttempts: 3, BackoffRate: 2}
+            Catch:
+              - {ErrorEquals: [States.ALL], ResultPath: $.error, Next: AlertHealthWorker}
+            Next: NeighbourOnTheWay
+          NeighbourOnTheWay:
+            Type: Succeed
+          AlertHealthWorker:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke
+            Parameters:
+              FunctionName: ${Fn}
+              Payload: {task: escalate, hh.$: $.hh, night.$: $.night}
+            Retry:
+              - {ErrorEquals: [States.ALL], MaxAttempts: 3, BackoffRate: 2}
+            End: true
+
+  # ------------------------------------------------------------------ schedules (native IST)
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Statement: [{Effect: Allow, Principal: {Service: scheduler.amazonaws.com}, Action: sts:AssumeRole}]
+      Policies:
+        - PolicyName: invoke
+          PolicyDocument:
+            Statement: [{Effect: Allow, Action: lambda:InvokeFunction, Resource: !GetAtt PlannerFunction.Arn}]
+
+  FirstCallSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: saans-first-call
+      Description: Bedtime call to every home in a severe or danger district
+      ScheduleExpression: cron(30 21 * * ? *)
+      ScheduleExpressionTimezone: Asia/Kolkata
+      FlexibleTimeWindow: {Mode: "OFF"}
+      Target:
+        Arn: !GetAtt PlannerFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"pass": "first"}'
+
+  RetrySchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: saans-retry
+      Description: Second call to homes that did not answer or did not commit
+      ScheduleExpression: cron(15 22 * * ? *)
+      ScheduleExpressionTimezone: Asia/Kolkata
+      FlexibleTimeWindow: {Mode: "OFF"}
+      Target:
+        Arn: !GetAtt PlannerFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"pass": "retry"}'
+
+  # ------------------------------------------------------------------ edge
+  SiteOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "saans-${AWS::StackName}"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Saans dashboard, phone, cached Polly audio, API
+        HttpVersion: http2and3
+        PriceClass: PriceClass_200   # includes India edge locations
+        DefaultRootObject: index.html
+        Origins:
+          - Id: site
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt SiteOAC.Id
+            S3OriginConfig: {OriginAccessIdentity: ""}
+          - Id: api
+            DomainName: !Select [2, !Split ["/", !GetAtt ApiUrl.FunctionUrl]]
+            CustomOriginConfig: {OriginProtocolPolicy: https-only, HTTPSPort: 443}
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6          # CachingOptimized
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad        # CachingDisabled
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # AllViewerExceptHostHeader
+
+  MapKey:
+    Type: AWS::Location::APIKey
+    Properties:
+      KeyName: saans-map
+      Description: Dark basemap for the district dashboard, India political view
+      NoExpiry: true
+      Restrictions:
+        AllowActions: [geo-maps:GetTile, geo-maps:GetStaticMap]
+        AllowResources: [!Sub "arn:aws:geo-maps:${AWS::Region}::provider/default"]
+
+  # ------------------------------------------------------------------ observability
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties: {DisplayName: Saans alerts}
+
+  AlertSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties: {TopicArn: !Ref AlertTopic, Protocol: email, Endpoint: !Ref AlertEmail}
+
+  DialFailuresAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Calls failed three times and landed in the dead-letter queue
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt DialDLQ.QueueName}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  EscalationAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: A household reported CO symptoms tonight
+      Namespace: Saans
+      MetricName: Escalations
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  ModelFallbackAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Bedrock unavailable, replies classified by rules only
+      Namespace: Saans
+      MetricName: ModelFallback
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+Outputs:
+  SiteUrl: {Value: !Sub "https://${Distribution.DomainName}"}
+  ApiUrl: {Value: !GetAtt ApiUrl.FunctionUrl}
+  SiteBucket: {Value: !Ref SiteBucket}
+  DistributionId: {Value: !Ref Distribution}
+  MapKeyName: {Value: !Ref MapKey}
+  StateMachineArn: {Value: !Ref EscalationStateMachine}

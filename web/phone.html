@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saans · phone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#F2EFE8;--dim:#9A968E;--line:#ffffff1a;--severe:#FF5A36;--ok:#4FD08F;--ice:#8FC1FF;--amb:#F2B13C}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:transparent;display:grid;place-items:center;font-family:"Inter Tight","Noto Sans Devanagari",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+body.solo{background:#050506}
+.phone{width:390px;height:844px;border-radius:58px;position:relative;overflow:hidden;background:#000;
+  box-shadow:0 0 0 2px #2a2b2f,0 0 0 11px #121316,0 0 0 12px #2a2b2f,0 50px 120px #000c}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:62px 26px 40px;opacity:0;pointer-events:none;transition:opacity .35s}
+.scr.on{opacity:1;pointer-events:auto}
+.island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:122px;height:35px;border-radius:20px;background:#000;z-index:9}
+.sb{position:absolute;top:18px;left:38px;right:32px;display:flex;justify-content:space-between;font:600 15px "Inter Tight";z-index:8}
+.sb svg{height:12px;fill:var(--ink);margin-left:5px}
+
+/* idle */
+#idle{background:radial-gradient(130% 70% at 50% 0%,#1b2433 0%,#0b0d12 60%,#050506 100%);align-items:center;text-align:center}
+#idle .t{font:300 86px/1 "Inter Tight";letter-spacing:-3px;margin-top:40px}
+#idle .d{font:500 16px "Noto Sans Devanagari";color:#cfd6e2;margin-top:6px}
+#idle .note{margin-top:auto;font-size:12.5px;color:#ffffff88;display:flex;align-items:center;gap:8px;background:#ffffff10;border:1px solid #ffffff18;padding:10px 14px;border-radius:16px;backdrop-filter:blur(10px)}
+#idle .note i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+
+/* incoming */
+#incoming{background:radial-gradient(120% 80% at 50% 10%,#23314a 0%,#0c111a 55%,#040507 100%);text-align:center;align-items:center}
+#incoming.emerg{background:radial-gradient(120% 80% at 50% 10%,#5a1a0e 0%,#1d0905 55%,#060202 100%)}
+.cap{font:500 12px "Inter Tight";letter-spacing:2.5px;text-transform:uppercase;color:#ffffffa0;margin-top:26px}
+.callee{font:700 40px/1.1 "Noto Sans Devanagari";margin-top:14px;letter-spacing:-.5px}
+.sub{font:500 15px "Noto Sans Devanagari";color:#ffffffb0;margin-top:8px}
+.tagline{display:inline-flex;gap:8px;align-items:center;margin-top:16px;font:500 12px "JetBrains Mono";padding:7px 12px;border-radius:99px;background:#ffffff12;border:1px solid #ffffff1f}
+.emerg .tagline{background:#FF5A3626;border-color:#FF5A3666;color:#ffc2b5}
+.av{width:118px;height:118px;border-radius:50%;margin:52px auto 0;display:grid;place-items:center;position:relative;background:linear-gradient(160deg,#2c3a52,#141a25);font:700 44px "Noto Sans Devanagari"}
+.emerg .av{background:linear-gradient(160deg,#7a2412,#2a0c06)}
+.av:before,.av:after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid #8FC1FF;animation:rp 2s ease-out infinite}
+.emerg .av:before,.emerg .av:after{border-color:var(--severe)}
+.av:after{animation-delay:1s}
+@keyframes rp{from{transform:scale(1);opacity:.8}to{transform:scale(1.8);opacity:0}}
+.acts{margin-top:auto;display:flex;justify-content:space-between;width:100%;padding:0 18px}
+.act{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:13px;color:#ffffffcc}
+.act button{width:76px;height:76px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer}
+.act button svg{width:32px;height:32px;fill:#fff}
+.dec{background:#EB4B4B}.acc{background:#34C46B;animation:wig 1.4s ease-in-out infinite}
+@keyframes wig{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-12deg)}80%{transform:rotate(12deg)}90%{transform:rotate(-6deg)}}
+
+/* in call */
+#incall{background:linear-gradient(180deg,#10151f 0%,#07090d 100%)}
+#incall.emerg{background:linear-gradient(180deg,#2a0d07 0%,#0b0403 100%)}
+.hdr{text-align:center}
+.hdr .nm{font:700 24px "Noto Sans Devanagari"}
+.hdr .tm{font:500 14px "JetBrains Mono";color:var(--dim);margin-top:4px}
+.wave{display:flex;gap:3px;height:46px;align-items:center;justify-content:center;margin:14px 0 6px}
+.wave i{width:3px;border-radius:2px;background:var(--ice);height:3px;transition:height .07s}
+.wave.me i{background:var(--ok)}
+.state{text-align:center;font:500 11px "JetBrains Mono";letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);min-height:16px}
+.state b{color:var(--ice);font-weight:500}
+.cc{flex:1;overflow-y:auto;margin-top:14px;display:flex;flex-direction:column;gap:10px;scrollbar-width:none;mask-image:linear-gradient(180deg,transparent 0,#000 18px)}
+.ln{max-width:88%;padding:11px 14px;border-radius:18px;font:500 15px/1.5 "Noto Sans Devanagari";background:#ffffff10;border-top-left-radius:6px}
+.ln small{display:block;font:500 9.5px "JetBrains Mono";letter-spacing:1.4px;color:var(--dim);margin-bottom:4px;text-transform:uppercase}
+.ln.me{align-self:flex-end;background:#1d3a2b;border-radius:18px;border-top-right-radius:6px}
+.ln.me.partial{opacity:.6}
+.ln.me small{color:#8fd9b0}
+.verdict{align-self:flex-end;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;margin-top:-4px}
+.verdict span{font:500 10px "JetBrains Mono";padding:4px 8px;border-radius:6px;background:#ffffff0c;border:1px solid var(--line);color:var(--dim)}
+.verdict span.i{color:#08090B;border:0;font-weight:500}
+.i.done{background:var(--ok)}.i.later,.i.refused,.i.confused{background:var(--amb)}.i.symptoms{background:var(--severe);color:#fff!important}
+.typed{display:none;gap:8px;margin-top:10px}
+.typed input{flex:1;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:#ffffff0c;color:var(--ink);font:15px "Noto Sans Devanagari";outline:none}
+.typed button{width:48px;border-radius:14px;border:0;background:var(--ok);color:#08090B;font:700 18px "Inter Tight";cursor:pointer}
+.go{display:none;width:100%;padding:18px;border-radius:18px;border:0;background:var(--severe);color:#fff;font:700 17px "Noto Sans Devanagari";cursor:pointer;margin-top:12px}
+.go.sent{background:#1d3a2b;color:#8fd9b0}
+.end{display:flex;justify-content:center;margin-top:14px}
+.end button{width:64px;height:64px;border-radius:50%;border:0;background:#EB4B4B;display:grid;place-items:center;cursor:pointer}
+.end button svg{width:28px;height:28px;fill:#fff}
+.vs{position:absolute;bottom:12px;left:0;right:0;text-align:center;font:500 9.5px "JetBrains Mono";letter-spacing:1.5px;color:#ffffff38;text-transform:uppercase}
+.home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#ffffffcc;z-index:9}
+</style></head><body>
+<div class="phone">
+  <div class="island"></div>
+  <div class="sb"><span id="sbt">9:41</span><span><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#F2EFE8" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="1.5"/><rect x="23.5" y="4" width="1.5" height="4" rx=".7" opacity=".5"/></svg></span></div>
+
+  <div class="scr on" id="idle">
+    <div class="t" id="bigtime">9:41</div><div class="d" id="date">रविवार, 20 दिसंबर</div>
+    <div class="note"><i></i><span id="who0">Saans सुरक्षा सक्रिय · protection on</span></div>
+  </div>
+
+  <div class="scr" id="incoming">
+    <div class="cap" id="icap">शीत लहर सुरक्षा कॉल</div>
+    <div class="callee">साँस</div>
+    <div class="sub" id="isub">Saans · मौसम सुरक्षा</div>
+    <div><span class="tagline" id="itag">–</span></div>
+    <div class="av" id="iav">स</div>
+    <div class="acts">
+      <div class="act"><button class="dec" id="decline"><svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85a1 1 0 0 1-1.41 0L.29 13.08a1 1 0 0 1 0-1.41C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67a1 1 0 0 1 0 1.41l-2.48 2.49a1 1 0 0 1-1.41 0 11 11 0 0 0-2.67-1.85 1 1 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg></button>अस्वीकार</div>
+      <div class="act"><button class="acc" id="accept"><svg viewBox="0 0 24 24"><path d="M20 15.5c-1.25 0-2.45-.2-3.57-.57a1 1 0 0 0-1.02.24l-2.2 2.2a15 15 0 0 1-6.59-6.59l2.2-2.21a1 1 0 0 0 .25-1A11.4 11.4 0 0 1 8.5 4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1 17 17 0 0 0 17 17 1 1 0 0 0 1-1v-3.5a1 1 0 0 0-1-1z"/></svg></button>उठाएँ</div>
+    </div>
+  </div>
+
+  <div class="scr" id="incall">
+    <div class="hdr"><div class="nm" id="cname">साँस</div><div class="tm" id="ctime">00:00</div></div>
+    <div class="wave" id="wave"></div>
+    <div class="state" id="state"></div>
+    <div class="cc" id="cc"></div>
+    <form class="typed" id="typed"><input id="ti" placeholder="जवाब लिखिए…" autocomplete="off"><button>→</button></form>
+    <button class="go" id="go">मैं जा रहा हूँ · I'm going</button>
+    <div class="end"><button id="hang"><svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85a1 1 0 0 1-1.41 0L.29 13.08a1 1 0 0 1 0-1.41C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67a1 1 0 0 1 0 1.41l-2.48 2.49a1 1 0 0 1-1.41 0 11 11 0 0 0-2.67-1.85 1 1 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg></button></div>
+  </div>
+  <div class="vs">voice call service · prototype</div>
+  <div class="home"></div>
+</div>
+<script>
+const P=new URLSearchParams(location.search),hh=P.get('hh');
+if(window===top)document.body.classList.add('solo');
+const $=id=>document.getElementById(id);
+const bars=[...Array(32)].map(()=>{const i=document.createElement('i');$('wave').append(i);return i});
+const api=(p,b)=>fetch(`/api/${p}?hh=${encodeURIComponent(hh)}`,b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{}).then(async r=>({ok:r.ok,status:r.status,...await r.json().catch(()=>({}))}));
+let mode='idle',role='home',info={},t0=0,ringer=null,AC=null;
+const ac=()=>AC||(AC=new AudioContext());
+document.addEventListener('pointerdown',()=>ac().resume(),{once:false});
+
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
+function tick(){
+  const now=new Date(),hm=now.toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});
+  $('sbt').textContent=hm;$('bigtime').textContent=hm;
+  $('date').textContent=now.toLocaleDateString('hi-IN',{timeZone:'Asia/Kolkata',weekday:'long',day:'numeric',month:'long'});
+  if(t0){const s=Math.floor((Date.now()-t0)/1000);$('ctime').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+}
+setInterval(tick,500);tick();
+const line=(who,text,cls='')=>{const d=document.createElement('div');d.className='ln '+cls;d.innerHTML=`<small>${who}</small><span></span>`;d.lastChild.textContent=text;$('cc').append(d);$('cc').scrollTop=1e6;return d};
+const setState=h=>$('state').innerHTML=h;
+
+// ---- ringtone: two-tone, Web Audio, no file
+function ring(on){
+  clearInterval(ringer);ringer=null;if(!on)return;
+  const beep=()=>{const c=ac();[0,.45].forEach(d=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=d?480:440;g.gain.setValueAtTime(0,c.currentTime+d);g.gain.linearRampToValueAtTime(.12,c.currentTime+d+.02);g.gain.setValueAtTime(.12,c.currentTime+d+.38);g.gain.linearRampToValueAtTime(0,c.currentTime+d+.42);o.connect(g).connect(c.destination);o.start(c.currentTime+d);o.stop(c.currentTime+d+.45)})};
+  beep();ringer=setInterval(beep,2400);
+}
+
+// ---- speak: cached Polly mp3 from CloudFront, browser speech as offline fallback; waveform from the audio
+async function speak(url,text){
+  $('wave').classList.remove('me');setState('<b>साँस</b> बोल रही है · Polly hi-IN Kajal');
+  if(!url){ // local, no AWS
+    const u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';u.rate=.95;
+    const anim=setInterval(()=>bars.forEach((b,i)=>b.style.height=3+Math.random()*28*Math.abs(Math.sin(i/3+Date.now()/200))+'px'),80);
+    await new Promise(r=>{u.onend=r;u.onerror=r;speechSynthesis.speak(u)});clearInterval(anim);bars.forEach(b=>b.style.height='3px');return;
+  }
+  const a=new Audio(url),c=ac(),src=c.createMediaElementSource(a),an=c.createAnalyser();an.fftSize=128;
+  src.connect(an);an.connect(c.destination);const buf=new Uint8Array(an.frequencyBinCount);
+  let raf;const draw=()=>{an.getByteFrequencyData(buf);bars.forEach((b,i)=>b.style.height=3+buf[2+i]/5.5+'px');raf=requestAnimationFrame(draw)};
+  await c.resume();await a.play();draw();
+  await new Promise(r=>a.onended=r);cancelAnimationFrame(raf);bars.forEach(b=>b.style.height='3px');
+}
+
+// ---- listen: microphone -> 16 kHz PCM -> AWS event-stream frames -> Amazon Transcribe streaming (presigned WSS)
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(const x of b)c=t[(c^x)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
+function frame(payload){
+  const enc=new TextEncoder(),h=[];
+  for(const [k,v] of [[':content-type','application/octet-stream'],[':event-type','AudioEvent'],[':message-type','event']]){const kb=enc.encode(k),vb=enc.encode(v);h.push(kb.length,...kb,7,vb.length>>8,vb.length&255,...vb)}
+  const total=16+h.length+payload.length,out=new Uint8Array(total),dv=new DataView(out.buffer);
+  dv.setUint32(0,total);dv.setUint32(4,h.length);dv.setUint32(8,CRC(out.subarray(0,8)));
+  out.set(h,12);out.set(payload,12+h.length);dv.setUint32(total-4,CRC(out.subarray(0,total-4)));return out;
+}
+function unframe(buf){const dv=new DataView(buf),total=dv.getUint32(0),hl=dv.getUint32(4);return JSON.parse(new TextDecoder().decode(new Uint8Array(buf,12+hl,total-16-hl)))}
+async function listen(){
+  const r=await api('listen');if(!r.ok||!r.url)return null;
+  let mic;try{mic=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})}catch{return null}
+  const c=new AudioContext({sampleRate:16000}),src=c.createMediaStreamSource(mic),proc=c.createScriptProcessor(2048,1,1);
+  const ws=new WebSocket(r.url);ws.binaryType='arraybuffer';
+  const finals=[];let el=null,quiet=null,done;const result=new Promise(res=>done=res);
+  const stop=()=>{if(!done)return;const d=done;done=null;clearTimeout(cap);try{ws.send(frame(new Uint8Array(0)))}catch{};setTimeout(()=>ws.close(),300);proc.disconnect();mic.getTracks().forEach(t=>t.stop());c.close();d(finals.join(' ').trim())};
+  const cap=setTimeout(stop,10000);
+  proc.onaudioprocess=e=>{
+    const f=e.inputBuffer.getChannelData(0),pcm=new Int16Array(f.length);let lv=0;
+    for(let i=0;i<f.length;i++){const s=Math.max(-1,Math.min(1,f[i]));pcm[i]=s*0x7fff;lv=Math.max(lv,Math.abs(s))}
+    bars.forEach((b,i)=>b.style.height=3+Math.min(40,lv*90*Math.abs(Math.sin(i/2.5+performance.now()/120)))+'px');
+    if(ws.readyState===1)ws.send(frame(new Uint8Array(pcm.buffer)));
+  };
+  ws.onopen=()=>{src.connect(proc);proc.connect(c.destination);$('wave').classList.add('me');setState('सुन रहे हैं · <b>Amazon Transcribe</b> hi-IN streaming')};
+  ws.onmessage=m=>{
+    const j=unframe(m.data);if(j.Message){console.warn(j.Message);return}
+    for(const res of j.Transcript?.Results||[]){
+      const text=res.Alternatives?.[0]?.Transcript||'';if(!text)continue;
+      el=el||line('आप','','me partial');el.lastChild.textContent=[...finals,text].join(' ');$('cc').scrollTop=1e6;
+      if(!res.IsPartial){finals.push(text);clearTimeout(quiet);quiet=setTimeout(stop,1300)}
+    }
+  };
+  ws.onerror=ws.onclose=()=>{if(done&&!finals.length){const d=done;done=null;clearTimeout(cap);proc.disconnect();mic.getTracks().forEach(t=>t.stop());d(null)}else stop()};
+  const out=await result;if(el){el.classList.remove('partial')}
+  return out;
+}
+const typed=()=>new Promise(res=>{setState('टाइप करके जवाब दीजिए · offline mode');$('typed').style.display='flex';$('ti').value='';$('ti').focus();
+  $('typed').onsubmit=e=>{e.preventDefault();const v=$('ti').value.trim();$('typed').style.display='none';line('आप',v,'me');res(v)}});
+
+function verdict(r){
+  const v=document.createElement('div');v.className='verdict';
+  const parts=[`<span class="i ${r.intent}">${r.intent}</span>`,`<span>${r.source==='model'?'Bedrock':r.source}</span>`];
+  if(r.confidence!=null)parts.push(`<span>${(+r.confidence).toFixed(2)}</span>`);
+  if(r.latency_ms)parts.push(`<span>${r.latency_ms} ms</span>`);
+  if(r.symptoms&&r.symptoms.length&&r.intent==='symptoms')parts.push(`<span>${r.symptoms.slice(0,2).join(', ')}</span>`);
+  v.innerHTML=parts.join('');$('cc').append(v);$('cc').scrollTop=1e6;
+}
+
+// ---- the call
+async function answer(){
+  ring(false);mode='incall';show('incall');t0=Date.now();$('cc').innerHTML='';
+  $('incall').classList.toggle('emerg',role==='neighbour');
+  const a=await api('answer',{});
+  if(!a.ok){setState(a.error||'call ended');return}
+  line('साँस',a.text);await speak(a.audio,a.text);
+  if(a.mode==='neighbour'){setState('<b>Step Functions</b> waiting for your acknowledgement');$('go').style.display='block';return}
+  for(let turn=1;turn<=2;turn++){
+    let text=null;try{text=await listen()}catch(e){console.warn(e)}
+    if(text===null)text=await typed();
+    setState('समझ रहे हैं · <b>Amazon Bedrock</b> + safety rules');
+    const r=await api('reply',{text});
+    if(!r.ok){setState(r.error||'error');return}
+    verdict(r);line('साँस',r.text);await speak(r.audio,r.text);
+    if(!r.listen_again){
+      setState(r.intent==='symptoms'?'<b style="color:#FF5A36">पड़ोसी को बुलाया जा रहा है · escalating</b>':'कॉल समाप्त · call ended');
+      t0=0;setTimeout(()=>{if(mode==='incall'){mode='ended'}},500);return;
+    }
+  }
+}
+$('accept').onclick=answer;
+$('decline').onclick=async()=>{ring(false);await api('decline',{});mode='idle';show('idle')};
+$('hang').onclick=()=>{ring(false);t0=0;mode='ended';show('idle');speechSynthesis.cancel()};
+$('go').onclick=async()=>{const r=await api('ack',{});$('go').classList.add('sent');$('go').textContent=r.ok?'✓ परिवार को बता दिया · acknowledged':'देर हो गई · already escalated';setState(r.ok?'<b>Step Functions</b> task success sent':'health worker alerted');t0=0};
+
+async function poll(){
+  if(!hh){$('who0').textContent='add ?hh=<household id> to the URL';return}
+  if(mode==='incall')return;
+  const c=await api('call');if(!c.ok){$('who0').textContent=c.error||'offline';return}
+  info=c;role=c.role;
+  $('who0').textContent=`${c.name} · ${c.hi||c.district} · Saans सुरक्षा सक्रिय`;
+  const ringing=(role==='home'&&c.status==='ringing')||(role==='neighbour'&&c.status==='neighbour_ringing');
+  if(ringing&&mode!=='ringing'){
+    mode='ringing';const em=role==='neighbour';
+    $('incoming').classList.toggle('emerg',em);
+    $('icap').textContent=em?'आपातकालीन कॉल · emergency':'शीत लहर सुरक्षा कॉल';
+    $('isub').textContent=em?`${c.alert_name} जी के घर से जुड़ा`:'Saans · मौसम सुरक्षा';
+    $('itag').textContent=em?'possible CO symptoms':`${c.hi||c.district} · आज रात ${c.min_c!=null?Math.round(c.min_c)+'°C':''}`;
+    $('go').style.display='none';$('go').classList.remove('sent');$('go').textContent='मैं जा रहा हूँ · I\'m going';
+    show('incoming');ring(true);
+  }
+  if(!ringing&&mode==='ringing'){ring(false);mode='idle';show('idle')}
+  if(mode==='ended'&&c.status!=='in_call'&&!ringing){/* stay on the finished call until the next ring */}
+}
+poll();setInterval(poll,1500);
+</script></body></html>

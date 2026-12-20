@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.zip
+.local/
+.local-server.*
+eval/results.json.bak
