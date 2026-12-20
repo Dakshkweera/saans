@@ -190,6 +190,37 @@ async function listen(){
   const out=await result;if(el){el.classList.remove('partial')}
   return out;
 }
+// ---- hear: microphone -> 16 kHz WAV -> /api/hear -> Amazon Bedrock (Voxtral). Used when Transcribe streaming is
+// not available (AWS Free plan accounts); records until 1.3 s of quiet after speech, 10 s at most.
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+function wav(chunks){
+  const n=chunks.reduce((a,c)=>a+c.length,0),out=new Uint8Array(44+n*2),dv=new DataView(out.buffer),w=(o,s)=>[...s].forEach((ch,i)=>out[o+i]=ch.charCodeAt(0));
+  w(0,'RIFF');dv.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+  dv.setUint32(24,16000,true);dv.setUint32(28,32000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*2,true);
+  let o=44;for(const c of chunks){out.set(new Uint8Array(c.buffer),o);o+=c.length*2}return out;
+}
+async function hear(){
+  let mic;try{mic=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})}catch{return null}
+  const c=new AudioContext({sampleRate:16000}),src=c.createMediaStreamSource(mic),proc=c.createScriptProcessor(2048,1,1);
+  const chunks=[];let spoke=false,quiet=0,done;const result=new Promise(res=>done=res);
+  const stop=()=>{if(!done)return;const d=done;done=null;clearTimeout(cap);proc.disconnect();mic.getTracks().forEach(t=>t.stop());c.close();bars.forEach(b=>b.style.height='3px');d()};
+  const cap=setTimeout(stop,10000);
+  proc.onaudioprocess=e=>{
+    const f=e.inputBuffer.getChannelData(0),pcm=new Int16Array(f.length);let lv=0;
+    for(let i=0;i<f.length;i++){const s=Math.max(-1,Math.min(1,f[i]));pcm[i]=s*0x7fff;lv=Math.max(lv,Math.abs(s))}
+    bars.forEach((b,i)=>b.style.height=3+Math.min(40,lv*90*Math.abs(Math.sin(i/2.5+performance.now()/120)))+'px');
+    chunks.push(pcm);
+    if(lv>0.06){spoke=true;quiet=0}else if(spoke&&(quiet+=f.length/16000)>1.3)stop();
+  };
+  src.connect(proc);proc.connect(c.destination);$('wave').classList.add('me');setState('सुन रहे हैं · <b>Amazon Bedrock</b> Voxtral');
+  await result;
+  if(!spoke)return '';
+  setState('लिख रहे हैं · <b>Amazon Bedrock</b> Voxtral');
+  const r=await api('hear',{audio:b64(wav(chunks))});
+  if(!r.ok){console.warn(r.error);return null}
+  line('आप',r.text,'me');return r.text;
+}
+let streaming=true;  // false once Transcribe streaming has failed: later turns go straight to hear()
 const typed=()=>new Promise(res=>{setState('टाइप करके जवाब दीजिए · offline mode');$('typed').style.display='flex';$('ti').value='';$('ti').focus();
   $('typed').onsubmit=e=>{e.preventDefault();const v=$('ti').value.trim();$('typed').style.display='none';line('आप',v,'me');res(v)}});
 
@@ -211,7 +242,9 @@ async function answer(){
   line('साँस',a.text);await speak(a.audio,a.text);
   if(a.mode==='neighbour'){setState('<b>Step Functions</b> waiting for your acknowledgement');$('go').style.display='block';return}
   for(let turn=1;turn<=2;turn++){
-    let text=null;try{text=await listen()}catch(e){console.warn(e)}
+    let text=null;
+    if(streaming){try{text=await listen()}catch(e){console.warn(e)}if(text===null)streaming=false}
+    if(text===null)try{text=await hear()}catch(e){console.warn(e)}
     if(text===null)text=await typed();
     setState('समझ रहे हैं · <b>Amazon Bedrock</b> + safety rules');
     const r=await api('reply',{text});

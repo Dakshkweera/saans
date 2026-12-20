@@ -219,6 +219,13 @@ def rule_intent(text):
     return "confused"
 
 
+# Speech-to-text by an audio model on Bedrock, used when Transcribe streaming is unavailable. Naming the words a
+# reply usually holds keeps rare ones right (without it "चक्कर", dizziness, came back as "चक्र").
+HEAR_PROMPT = ("Transcribe this phone reply exactly as spoken. It is Hindi, possibly mixed with English. The caller was "
+               "asked to move a coal angithi out of the room; replies often use words like अंगीठी, रख दी, बाहर, बाद में, "
+               "नहीं, ठंड, चक्कर, सिर दर्द, उल्टी, सांस, घबराहट, नींद. Write Hindi words in Devanagari. "
+               "Output only the transcript.")
+
 SYSTEM_PROMPT = """You classify a villager's spoken reply (Hindi, Hinglish or romanised Hindi, transcribed by speech-to-text, so expect spelling errors) to a bedtime safety call that said:
 "Tonight is very cold. Put the angithi (coal brazier) outside the room before sleeping, or keep a window open. Will you?"
 Intents:

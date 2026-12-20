@@ -136,7 +136,7 @@ class Server(BaseHTTPRequestHandler):
         event = {"requestContext": {"http": {"method": method}}, "rawPath": u.path,
                  "queryStringParameters": dict(urllib.parse.parse_qsl(u.query)),
                  "headers": dict(self.headers), "body": self.rfile.read(n).decode() if n else ""}
-        if u.path == "/api/listen" and not has_aws():
+        if u.path in ("/api/listen", "/api/hear") and not has_aws():
             return self._send(503, b'{"error":"no AWS credentials: type the reply"}', "application/json")
         r = handler.api(event)
         self._send(r["statusCode"], r["body"].encode(), "application/json")

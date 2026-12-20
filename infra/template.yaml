@@ -10,6 +10,7 @@ Parameters:
   CodeKey: {Type: String, Description: Key of the Lambda zip}
   AdminToken: {Type: String, NoEcho: true, MinLength: 16}
   BedrockModel: {Type: String, Default: apac.amazon.nova-lite-v1:0}
+  HearModel: {Type: String, Default: mistral.voxtral-small-24b-2507, Description: Bedrock audio model for speech-to-text when Transcribe streaming is unavailable}
   AlertEmail: {Type: String, Default: "", Description: Optional email for escalation and DLQ alarms}
 
 Conditions:
@@ -142,6 +143,7 @@ Resources:
           QUEUE_URL: !Ref DialQueue
           ADMIN_TOKEN: !Ref AdminToken
           BEDROCK_MODEL: !Ref BedrockModel
+          HEAR_MODEL: !Ref HearModel
           ESCALATION_ARN: !Sub "arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:saans-escalation"
 
   ApiUrl:

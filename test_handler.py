@@ -103,4 +103,19 @@ s = call("GET", "/api/state")[1]
 assert len(s["calls"]) == 4 and any("Step Functions" in e for c in s["calls"] for _, e in c["timeline"])
 assert call("POST", "/api/run", body={"reset": True}, admin=True)[1]["queued"] == 3
 assert st("bashir") == "ringing" and st("gulzar") == "idle"
+
+# speech-to-text through Bedrock when Transcribe streaming is unavailable: only in a call, only a small WAV
+import base64  # noqa: E402
+handler.hear = lambda wav: ("हाँ रख दी", 380)
+WAV = base64.b64encode(b"RIFF" + b"\0" * 4 + b"WAVE" + b"\0" * 32).decode()
+assert call("POST", "/api/hear", "hh=lone", {"audio": WAV})[0] == 409         # ringing, not yet in a call
+call("POST", "/api/answer", "hh=lone", {})
+assert call("POST", "/api/hear", "hh=lone", {"audio": "not base64!"})[0] == 400
+assert call("POST", "/api/hear", "hh=lone", {"audio": base64.b64encode(b"ID3 mp3 bytes").decode()})[0] == 400
+big = base64.b64encode(b"RIFF" + b"\0" * 4 + b"WAVE" + b"\0" * handler.MAX_WAV).decode()
+assert call("POST", "/api/hear", "hh=lone", {"audio": big})[0] == 400                 # over 12 s
+code, h = call("POST", "/api/hear", "hh=lone", {"audio": WAV})
+assert code == 200 and h["text"] == "हाँ रख दी" and h["latency_ms"] == 380 and st("lone") == "in_call"
+handler.hear = lambda wav: (None, 900)                                        # model down: the phone types instead
+assert call("POST", "/api/hear", "hh=lone", {"audio": WAV})[0] == 502
 print("handler checks ok")
