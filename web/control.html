@@ -30,6 +30,8 @@ body{display:grid;grid-template-columns:1fr 500px;overflow:hidden}
 .clock span{font:500 11px var(--mono);color:var(--dim);letter-spacing:2px;text-transform:uppercase}
 .clock .runs{margin-top:8px;display:flex;gap:6px;justify-content:flex-end}
 .clock .runs i{font:500 10px var(--mono);font-style:normal;padding:4px 8px;border:1px solid var(--line2);border-radius:99px;color:var(--dim);background:#08090Bcc}
+.clock .reset{pointer-events:auto;cursor:pointer;font:600 10px var(--mono);letter-spacing:1px;text-transform:uppercase;padding:4px 10px;border:1px solid #FF5A3666;border-radius:99px;color:var(--severe);background:#08090Bcc}
+.clock .reset:hover{background:#FF5A361f}.clock .reset:disabled{cursor:wait;opacity:.6}
 .vignette{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(120% 90% at 40% 45%,transparent 55%,#08090B 100%),linear-gradient(180deg,#08090Bee 0,transparent 26%,transparent 70%,#08090Bf2 100%)}
 
 /* pipeline strip */
@@ -128,7 +130,7 @@ h3 em{font-style:normal;color:var(--mute)}
   <div class="brand"><div class="dev">साँस</div><div class="lat">SAANS · COLD-NIGHT CO PROTECTION</div>
     <p>One phone call, only on the nights that kill, at the moment it matters: bedtime.</p></div>
   <div class="clock"><b class="mono" id="clock">--:--:--</b><span>IST · night of <span id="night">–</span></span>
-    <div class="runs"><i>21:30 first call</i><i>22:15 retry</i></div></div>
+    <div class="runs"><i>21:30 first call</i><i>22:15 retry</i><button class="reset" id="reset" title="Clear tonight's calls and ring every at-risk home again">↺ Reset night</button></div></div>
   <div class="pipe" id="pipe"></div>
 </div>
 <aside>
@@ -234,6 +236,13 @@ function escCard(c,calls){
    </div></div>`;
 }
 
+$('reset').onclick=async()=>{  // clears tonight's calls and rings every at-risk home again
+  const b=$('reset');b.disabled=true;b.textContent='resetting…';
+  const r=await fetch('/api/run',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pass:'first',reset:true})}).catch(()=>null);
+  const j=r&&r.ok?await r.json().catch(()=>({})):null;
+  b.textContent=j?`✓ ${j.queued} homes ringing`:'reset failed';await load();
+  setTimeout(()=>{b.disabled=false;b.textContent='↺ Reset night'},3000);
+};
 async function load(){
   const s=await fetch('/api/state').then(r=>r.json()).catch(()=>null);if(!s)return;last=s;
   $('night').textContent=s.night;

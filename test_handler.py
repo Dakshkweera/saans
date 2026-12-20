@@ -101,7 +101,7 @@ assert handler.plan({"pass": "retry"})["queued"] == 0
 # dashboard state and demo reset
 s = call("GET", "/api/state")[1]
 assert len(s["calls"]) == 4 and any("Step Functions" in e for c in s["calls"] for _, e in c["timeline"])
-assert call("POST", "/api/run", body={"reset": True}, admin=True)[1]["queued"] == 3
+assert call("POST", "/api/run", body={"reset": True})[1]["queued"] == 3    # open: no admin token needed
 assert st("bashir") == "ringing" and st("gulzar") == "idle"
 
 # speech-to-text through Bedrock when Transcribe streaming is unavailable: only in a call, only a small WAV

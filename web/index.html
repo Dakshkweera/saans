@@ -244,11 +244,8 @@ function fitPhones(){
 }
 $('fB').src='phone.html?hh=bashir';$('fG').src='phone.html?hh=gulzar';fitPhones();
 
-async function startCalls(){
-  let tok=cfg.local?'local':(new URLSearchParams(location.search).get('key')||sessionStorage.saans);
-  if(!tok)tok=sessionStorage.saans=prompt('Admin token to start tonight\'s calls')||'';
-  const r=await fetch('/api/run',{method:'POST',headers:{'x-admin-token':tok,'content-type':'application/json'},body:JSON.stringify({pass:'first',reset:true})});
-  if(r.status===403){sessionStorage.removeItem('saans')}
+async function startCalls(){  // no token: starting tonight's calls is open to anyone viewing the demo
+  await fetch('/api/run',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pass:'first',reset:true})});
 }
 
 // ---------- chapters ----------
