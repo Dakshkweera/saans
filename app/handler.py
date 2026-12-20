@@ -381,9 +381,7 @@ def api(event, context=None):
         return resp(200, {"night": night, "clock": clock(), "risk": STORE.risk(night),
                           "calls": sorted((public(c) for c in STORE.calls(night)), key=lambda c: c["hid"])})
 
-    if path == "/api/run" and method == "POST":
-        if not is_admin(headers):
-            return resp(403, {"error": "admin token required"})
+    if path == "/api/run" and method == "POST":  # open on purpose: anyone viewing the demo can start or reset tonight
         if data.get("reset"):  # demo re-takes
             for c in STORE.calls(night):
                 STORE.delete_call(c["hid"], night)
